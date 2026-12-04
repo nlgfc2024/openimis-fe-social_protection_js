@@ -32,12 +32,19 @@ const BENEFIT_PLAN_FULL_PROJECTION = () => [
   'beneficiaryDataSchema',
   'jsonExt',
   'advancedCriteria',
-  'enrolmentRanking',
+  'updatesRequireApproval',
   'institution',
   'version',
   'userUpdated {username}',
   'hasPaymentPlans',
 ];
+
+// Computed on BenefitPlanGQLType only: BenefitPlanHistoryGQLType has no such
+// fields, and a query that asks for them is rejected as a whole.
+const CURRENT_VERSION_ONLY_FIELDS = ['advancedCriteria', 'updatesRequireApproval'];
+
+const BENEFIT_PLAN_HISTORY_PROJECTION = () => BENEFIT_PLAN_FULL_PROJECTION()
+  .filter((field) => !CURRENT_VERSION_ONLY_FIELDS.includes(field));
 
 const UPLOAD_HISTORY_FULL_PROJECTION = () => [
   'id',
@@ -261,7 +268,23 @@ export function fetchPendingBeneficiaryUploads(variables) {
           {
             node
             {
-              id, uuid, jsonExt, individual { id, lastName }
+              id, uuid, jsonExt,
+              paymentDetails {
+                accountNumber, accountName, bank, paymentProviderCode
+              },
+              individual {
+                id, lastName,
+                location {
+                  name, code, type,
+                  parent {
+                    name, code, type,
+                    parent {
+                      name, code, type,
+                      parent { name, code, type }
+                    }
+                  }
+                }
+              }
               
             }
           }
@@ -274,8 +297,65 @@ export function fetchPendingBeneficiaryUploads(variables) {
 }
 
 export function fetchBenefitPlanHistory(params) {
-  const payload = formatPageQueryWithCount('benefitPlanHistory', params, BENEFIT_PLAN_FULL_PROJECTION());
+  const payload = formatPageQueryWithCount('benefitPlanHistory', params, BENEFIT_PLAN_HISTORY_PROJECTION());
   return graphql(payload, ACTION_TYPE.SEARCH_BENEFIT_PLANS_HISTORY);
+}
+
+const BENEFIT_PLAN_USER_ACCESS_PROJECTION = [
+  'id',
+  'uuid',
+  'dateCreated',
+  'user { id username firstName lastName }',
+];
+
+export function fetchBenefitPlanUserAccess(params, requestId) {
+  const payload = formatPageQueryWithCount(
+    'benefitPlanUserAccess',
+    params,
+    BENEFIT_PLAN_USER_ACCESS_PROJECTION,
+  );
+  return graphql(payload, ACTION_TYPE.SEARCH_BENEFIT_PLAN_USER_ACCESS, { requestId });
+}
+
+export function assignBenefitPlanUser(benefitPlanId, userId, clientMutationLabel) {
+  const input = `benefitPlanId: "${benefitPlanId}", userId: "${userId}"`;
+  const mutation = formatMutation('assignBenefitPlanUser', input, clientMutationLabel);
+  return graphql(
+    mutation.payload,
+    [
+      REQUEST(ACTION_TYPE.MUTATION),
+      SUCCESS(ACTION_TYPE.ASSIGN_BENEFIT_PLAN_USER),
+      ERROR(ACTION_TYPE.MUTATION),
+    ],
+    {
+      actionType: ACTION_TYPE.ASSIGN_BENEFIT_PLAN_USER,
+      clientMutationId: mutation.clientMutationId,
+      clientMutationLabel,
+      requestedDateTime: new Date(),
+    },
+  );
+}
+
+export function revokeBenefitPlanUserAccess(assignmentId, clientMutationLabel) {
+  const mutation = formatMutation(
+    'revokeBenefitPlanUserAccess',
+    `id: "${assignmentId}"`,
+    clientMutationLabel,
+  );
+  return graphql(
+    mutation.payload,
+    [
+      REQUEST(ACTION_TYPE.MUTATION),
+      SUCCESS(ACTION_TYPE.REVOKE_BENEFIT_PLAN_USER_ACCESS),
+      ERROR(ACTION_TYPE.MUTATION),
+    ],
+    {
+      actionType: ACTION_TYPE.REVOKE_BENEFIT_PLAN_USER_ACCESS,
+      clientMutationId: mutation.clientMutationId,
+      clientMutationLabel,
+      requestedDateTime: new Date(),
+    },
+  );
 }
 
 export function deleteBenefitPlan(benefitPlan, clientMutationLabel) {
@@ -335,7 +415,10 @@ function formatBenefitPlanGQL(benefitPlan) {
     ${benefitPlan?.id ? `id: "${benefitPlan.id}"` : ''}
     ${benefitPlan?.name ? `name: "${formatGQLString(benefitPlan.name)}"` : ''}
     ${benefitPlan?.code ? `code: "${formatGQLString(benefitPlan.code)}"` : ''}
-    ${benefitPlan?.maxBeneficiaries ? `maxBeneficiaries: ${benefitPlan.maxBeneficiaries}` : ''}
+    ${benefitPlan?.maxBeneficiaries !== null
+      && benefitPlan?.maxBeneficiaries !== undefined
+      && benefitPlan?.maxBeneficiaries !== ''
+    ? `maxBeneficiaries: ${benefitPlan.maxBeneficiaries}` : ''}
     ${benefitPlan?.ceilingPerBeneficiary ? `ceilingPerBeneficiary: "${benefitPlan.ceilingPerBeneficiary}"` : ''}
     ${benefitPlan?.institution ? `institution: "${formatGQLString(benefitPlan.institution)}"` : 'institution: ""'}
     ${benefitPlan?.type ? `type: ${benefitPlan.type}` : ''}
@@ -713,9 +796,17 @@ export function resolveTask(task, clientMutationLabel, user, approveOrFail, addi
     {
       ...mutation2.variables.input,
     },
-    ['TASK_MANAGEMENT_MUTATION_REQ', 'TASK_MANAGEMENT_MUTATION_RESP', 'TASK_MANAGEMENT_MUTATION_ERR'],
+    [
+      `${ACTION_TYPE.TASK_MUTATION}_REQ`,
+      `${ACTION_TYPE.RESOLVE_TASK}_RESP`,
+      `${ACTION_TYPE.TASK_MUTATION}_ERR`,
+    ],
     {
-      requestedDateTime, clientMutationId: mutation.clientMutationId, clientMutationLabel, userId: user.id,
+      requestedDateTime,
+      clientMutationId: mutation.clientMutationId,
+      clientMutationLabel,
+      userId: user.id,
+      actionType: ACTION_TYPE.RESOLVE_TASK,
     },
   );
 }

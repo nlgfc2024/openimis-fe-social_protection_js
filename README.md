@@ -7,6 +7,25 @@ Please refer to [openimis-fe_js](https://github.com/openimis/openimis-fe_js) to 
 The module is built with [rollup](https://rollupjs.org/).
 In development mode, you can use `npm link` and `npm start` to continuously scan for changes and automatically update your development server.
 
+## Enrolment integration dependencies
+
+The Social Protection enrolment criteria and nested enrolment navigation require the dedicated
+Enrolment frontend integration from `nlgfc2024/openimis-fe-enrolment_js#1`. The frontend hub must
+register the published component `enrolment.AdvancedCriteriaRowValue`.
+
+A saved Program's details end with its enrolment eligibility, for a status chosen there: the fixed
+and enrolment profile rules, read-only, from the Enrolment module's published component
+`enrolment.ProgrammeProfileSummary` (which reads the backend `enrolmentProgrammeProfile` query), and
+the Program's custom enrolment criteria for that status, which the Program form saves with the rest
+of the Program. The section needs the criteria view right; editing needs the criteria update right.
+
+Deploy this together with `nlgfc2024/openimis-fe-individual_js#22`, which removes the legacy
+Individual-owned enrolment routes and translations. This module intentionally does not fall back
+to the old `individual.AdvancedCriteriaRowValue` reference.
+
+Malawi installations should override the neutral “Program” strings with “Phase” in the coremis
+language pack, including the update-success/approval messages.
+
 [![License: AGPL v3](https://img.shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0)
 [![Total alerts](https://img.shields.io/lgtm/alerts/g/openimis/openimis-fe-social_protection_js.svg?logo=lgtm&logoWidth=18)](https://lgtm.com/projects/g/openimis/openimis-fe-social_protection_js/alerts/)
 
@@ -67,3 +86,30 @@ Route this source to an existing authorised beneficiary executor group. The host
 automatically assigns future requests to the group; previously unassigned
 RECEIVED requests also need normal task assignment before approval. ACCEPTED means
 assigned for review, not approved. No approval is performed by this frontend.
+
+
+### Benefit Plan user assignment access
+
+An assignment-manager role needs all of the following rights for the complete
+Users-tab workflow:
+
+* `160007` — manage Benefit Plan user assignments and display the Users tab.
+* `170001` — access the Benefit Plan tab area containing the Users tab.
+* `121701` — query users through the published `admin.UserPicker` component.
+
+Permission `160003` is the Benefit Plan update right; it is not a substitute
+for assignment-management permission `160007`. These frontend checks control
+visibility only. The backend remains responsible for enforcing assignment and
+Benefit Plan scope permissions.
+
+The complete workflow also requires two separate Boolean deployment settings:
+
+* Frontend module configuration:
+  `fe-social_protection.enable_benefit_plan_access_control`.
+* Backend `social_protection` module configuration:
+  `enable_benefit_plan_access_control`.
+
+Both settings default to `false` and must be enabled together. Enabling only
+the frontend does not bypass backend assignment or Benefit Plan scope checks;
+enabling only the backend does not make the Users tab visible. The frontend
+does not query the backend flag at runtime.

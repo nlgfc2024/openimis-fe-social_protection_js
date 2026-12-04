@@ -25,6 +25,7 @@ import {
 import PreviewIcon from '@material-ui/icons/ListAlt';
 import ErrorIcon from '@material-ui/icons/Error';
 import CheckCircleIcon from '@material-ui/icons/CheckCircleOutline';
+import GetAppIcon from '@material-ui/icons/GetApp';
 import {
   fetchBeneficiaries, downloadBeneficiaries, updateBeneficiary, clearBeneficiaryExport,
 } from '../actions';
@@ -41,6 +42,9 @@ import {
   LOC_LEVELS,
   locationFormatter,
 } from '../util/searcher-utils';
+import EnrolmentExportDialog from '../dialogs/EnrolmentExportDialog';
+import { statusFromQueryParams } from '../util/beneficiary-filters';
+import { statusesWithCriteria } from '../util/advanced-criteria-utils';
 
 function BenefitPlanBeneficiariesSearcher({
   rights,
@@ -57,6 +61,7 @@ function BenefitPlanBeneficiariesSearcher({
   clearBeneficiaryExport,
   status,
   readOnly,
+  extraActions = [],
   beneficiaryExport,
   errorBeneficiaryExport,
   updateBeneficiary,
@@ -64,9 +69,15 @@ function BenefitPlanBeneficiariesSearcher({
   const modulesManager = useModulesManager();
   const history = useHistory();
   const [updatedBeneficiaries, setUpdatedBeneficiaries] = useState([]);
+  const [exportDialogOpen, setExportDialogOpen] = useState(false);
+  const [exportStatus, setExportStatus] = useState(null);
   const fetch = (params) => fetchBeneficiaries(modulesManager, params);
 
-  const headers = () => {
+  // Meets Criteria needs a status (a fixed one, or the one chosen in the
+  // filters) for which the Phase has saved custom criteria.
+  const criteriaStatuses = statusesWithCriteria(benefitPlan);
+  const checksEligibility = (filters) => criteriaStatuses.includes(status || filters?.status?.value);
+  const headers = (filters) => {
     const baseHeaders = [
       'socialProtection.beneficiary.firstName',
       'socialProtection.beneficiary.lastName',
@@ -76,7 +87,7 @@ function BenefitPlanBeneficiariesSearcher({
     baseHeaders.push(...Array.from({ length: LOC_LEVELS }, (_, i) => `location.locationType.${i}`));
     baseHeaders.push('socialProtection.beneficiary.status');
 
-    if (status) {
+    if (checksEligibility(filters)) {
       baseHeaders.push('socialProtection.beneficiary.isEligible');
     }
 
@@ -118,7 +129,7 @@ function BenefitPlanBeneficiariesSearcher({
     }
   };
 
-  const itemFormatters = () => {
+  const itemFormatters = (filters) => {
     const baseFormatters = [
       (beneficiary) => beneficiary.individual.firstName,
       (beneficiary) => beneficiary.individual.lastName,
@@ -144,14 +155,16 @@ function BenefitPlanBeneficiariesSearcher({
       ));
     }
 
-    if (status) {
+    if (checksEligibility(filters)) {
       const yes = formatMessage(intl, 'socialProtection', 'beneficiary.isEligible.true');
       const no = formatMessage(intl, 'socialProtection', 'beneficiary.isEligible.false');
-      result.push((beneficiary) => (
-        beneficiary.isEligible
+      result.push((beneficiary) => {
+        // null: not checked (no criteria for the status, or filters not applied yet).
+        if (beneficiary.isEligible === null || beneficiary.isEligible === undefined) return '';
+        return beneficiary.isEligible
           ? <Tooltip title={yes} placement="right"><CheckCircleIcon aria-label={yes} /></Tooltip>
-          : <Tooltip title={no} placement="right"><ErrorIcon aria-label={no} /></Tooltip>
-      ));
+          : <Tooltip title={no} placement="right"><ErrorIcon aria-label={no} /></Tooltip>;
+      });
     }
 
     if (rights.includes(RIGHT_BENEFICIARY_SEARCH)) {
@@ -218,7 +231,7 @@ function BenefitPlanBeneficiariesSearcher({
     if (beneficiaryExport) {
       downloadExport(
         beneficiaryExport,
-        `${formatMessage(intl, 'socialProtection', 'export.filename.beneficiaries')}.csv`,
+        `${formatMessage(intl, 'socialProtection', 'export.filename.beneficiaries')}.xlsx`,
       )();
       clearBeneficiaryExport();
     }
@@ -234,6 +247,7 @@ function BenefitPlanBeneficiariesSearcher({
       onChangeFilters={props.onChangeFilters}
       readOnly={readOnly}
       status={status}
+      eligibilityStatuses={criteriaStatuses}
     />
   );
 
@@ -258,22 +272,17 @@ function BenefitPlanBeneficiariesSearcher({
         tableTitle={formatMessageWithValues(intl, 'socialProtection', 'beneficiaries.searcherResultsTitle', {
           beneficiariesTotalCount,
         })}
-        exportable
-        exportFetch={downloadBeneficiaries}
-        exportFields={[
-          'id',
-          'individual.first_name',
-          'individual.last_name',
-          'individual.dob',
-          'json_ext', // Unfolded by backend and removed from csv
-        ]}
-        exportFieldsColumns={{
-          id: 'ID',
-          individual__first_name: formatMessage(intl, 'socialProtection', 'export.firstName'),
-          individual__last_name: formatMessage(intl, 'socialProtection', 'export.lastName'),
-          individual__dob: formatMessage(intl, 'socialProtection', 'export.dob'),
-        }}
-        exportFieldLabel={formatMessage(intl, 'socialProtection', 'export.label')}
+        enableHeaderActionButtons
+        compactLayout
+        searcherActions={[{
+          label: formatMessage(intl, 'socialProtection', 'export.label'),
+          icon: <GetAppIcon />,
+          authorized: true,
+          onClick: (params) => {
+            setExportStatus(statusFromQueryParams(params));
+            setExportDialogOpen(true);
+          },
+        }, ...extraActions]}
         headers={headers}
         itemFormatters={itemFormatters}
         sorts={sorts}
@@ -295,6 +304,14 @@ function BenefitPlanBeneficiariesSearcher({
         applyNumberCircle={applyNumberCircle}
         rowDisabled={isRowDisabled}
         rowLocked={isRowDisabled}
+      />
+      <EnrolmentExportDialog
+        open={exportDialogOpen}
+        onClose={() => setExportDialogOpen(false)}
+        onExport={downloadBeneficiaries}
+        intl={intl}
+        benefitPlan={benefitPlan}
+        status={status || exportStatus}
       />
       {failedExport && (
         <Dialog open={failedExport} fullWidth maxWidth="sm">

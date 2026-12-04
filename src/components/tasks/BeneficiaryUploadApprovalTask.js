@@ -19,6 +19,7 @@ import {
   TextInput,
   formatMessage,
   formatMessageWithValues,
+  useModulesManager,
 } from '@openimis/fe-core';
 import ClearIcon from '@material-ui/icons/Clear';
 import CheckIcon from '@material-ui/icons/Check';
@@ -26,6 +27,81 @@ import CheckIcon from '@material-ui/icons/Check';
 import { useIntl } from 'react-intl';
 import { TASK_STATUS, APPROVED, FAILED } from '../../constants';
 import { fetchPendingBeneficiaryUploads, resolveTask } from '../../actions';
+import KycPrimaryRecipientChangePreview from './KycPrimaryRecipientChangePreview';
+import parseJsonObject from '../../util/parse-json-object';
+
+const KYC_DETAILS_WORKFLOW = 'Python KYC Details';
+const DEFAULT_APPROVAL_TABLE_CONFIG = {
+  leadingFields: ['last_name', 'first_name', 'dob'],
+  trailingFields: [],
+  hiddenFields: ['uuid', 'ID', 'Unnamed: 0'],
+};
+const KYC_APPROVAL_TABLE_CONFIG = {
+  leadingFields: [
+    'district',
+    'traditional_authority',
+    'gvh',
+    'village',
+    'catchment',
+    'phase_name',
+    'form_number',
+    'first_name',
+    'last_name',
+    'nid',
+    'dob',
+    'gender',
+    'bank',
+    'account_name',
+    'account_number',
+  ],
+  trailingFields: [],
+  hiddenFields: [
+    'uuid',
+    'ID',
+    'Unnamed: 0',
+    'ta',
+    // KYC payment-detail uploads supply the current National ID as `nid`.
+    // Hide the legacy profile fields so the review table has no duplicate or
+    // empty columns.
+    'national_id',
+    'fit_for_work',
+    'validation_status',
+    'household_mobile_number',
+    'household_wealth_quintile',
+    'household_pmt_score',
+  ],
+};
+const LOCATION_TYPE_FIELDS = {
+  R: 'district', D: 'traditional_authority', W: 'gvh', V: 'village',
+};
+
+const humanizeFieldName = (fieldName) => fieldName
+  .replace(/_/g, ' ')
+  .replace(/\b\w/g, (character) => character.toUpperCase());
+
+const locationColumns = (location) => {
+  const columns = {};
+  let current = location;
+  while (current) {
+    if (LOCATION_TYPE_FIELDS[current.type]) columns[LOCATION_TYPE_FIELDS[current.type]] = current.name || '';
+    current = current.parent;
+  }
+  return columns;
+};
+
+const formatCellValue = (key, value, intl) => {
+  if (key !== 'fit_for_work') return value;
+  if ([1, '1', true, 'true', 'yes', 'YES'].includes(value)) return formatMessage(intl, 'common', 'true');
+  if ([0, '0', false, 'false', 'no', 'NO'].includes(value)) return formatMessage(intl, 'common', 'false');
+  return value;
+};
+
+const approvalTableHeader = (intl, fieldName) => {
+  const messageId = `socialProtection.approvalTable.${fieldName}`;
+  return intl.messages[messageId]
+    ? intl.formatMessage({ id: messageId })
+    : humanizeFieldName(fieldName);
+};
 
 const useStyles = makeStyles((theme) => ({
   paper: theme.paper.paper,
@@ -58,6 +134,23 @@ function BeneficiaryUploadTaskDisplay({
     pendingBeneficiariesPageInfo,
   } = useSelector((state) => state.socialProtection);
   const intl = useIntl();
+  const modulesManager = useModulesManager();
+  const { task } = useSelector((state) => state.tasksManagement);
+  const configuredApprovalTable = modulesManager.getConf('fe-social_protection', 'approvalTable', {});
+  const isKycTask = parseJsonObject(task?.jsonExt).workflow === KYC_DETAILS_WORKFLOW;
+  const approvalTableConfig = {
+    ...DEFAULT_APPROVAL_TABLE_CONFIG,
+    ...configuredApprovalTable,
+    ...(isKycTask
+      ? {
+        leadingFields: KYC_APPROVAL_TABLE_CONFIG.leadingFields,
+        trailingFields: KYC_APPROVAL_TABLE_CONFIG.trailingFields,
+        hiddenFields: [
+          ...new Set([...KYC_APPROVAL_TABLE_CONFIG.hiddenFields, ...(configuredApprovalTable.hiddenFields || [])]),
+        ],
+      }
+      : {}),
+  };
   const [pending, setPending] = useState([]);
   const [keys, setKeys] = useState([]);
   const [state, setState] = useState({
@@ -74,7 +167,6 @@ function BeneficiaryUploadTaskDisplay({
     isDeleted: isTaskResolved() ? undefined : false,
   });
 
-  const { task } = useSelector((state) => state.tasksManagement);
   const currentUser = useSelector((state) => state.core.user);
 
   const [selectedRecords, setSelectedRecords] = useState([]);
@@ -104,7 +196,8 @@ function BeneficiaryUploadTaskDisplay({
   }, [state]);
 
   const organizeData = (data) => {
-    const uniqueKeys = ['last_name', 'first_name', 'dob'];
+    const { leadingFields, trailingFields, hiddenFields } = approvalTableConfig;
+    const uniqueKeys = [...leadingFields];
 
     data.forEach((i) => Object.keys(i).forEach((k) => {
       if (!uniqueKeys.includes(k)) {
@@ -115,14 +208,43 @@ function BeneficiaryUploadTaskDisplay({
     // Remove internal identifiers
     // Unnamed 0 is ordinal often found in the uploaded CSVs, it shoun't appear in new
     // version but is added for backward compatibility s
-    return uniqueKeys.filter((k) => !['uuid', 'ID', 'Unnamed: 0'].includes(k));
+    const visibleKeys = uniqueKeys.filter((key) => !hiddenFields.includes(key));
+    const orderedKeys = leadingFields.filter((key) => visibleKeys.includes(key));
+    const remainingKeys = visibleKeys.filter((key) => !leadingFields.includes(key) && !trailingFields.includes(key));
+    const trailingKeys = trailingFields.filter((key) => visibleKeys.includes(key));
+    return [...orderedKeys, ...remainingKeys, ...trailingKeys];
   };
 
   const [storedIndividuals, setStoredIndividuals] = useState({});
 
   useEffect(() => {
     // eslint-disable-next-line max-len
-    setPending(pendingBeneficiaries.map((x) => (x.jsonExt ? { ...JSON.parse(x.jsonExt), uuid: x.uuid } : { uuid: x.uuid })));
+    setPending(
+      pendingBeneficiaries.map((x) => {
+        const uploaded = x.jsonExt ? JSON.parse(x.jsonExt) : {};
+        const location = locationColumns(x.individual?.location);
+        return {
+          ...uploaded,
+          ...(x.paymentDetails && Object.prototype.hasOwnProperty.call(x.paymentDetails, 'accountNumber')
+            ? { account_number: x.paymentDetails.accountNumber } : {}),
+          ...(x.paymentDetails && Object.prototype.hasOwnProperty.call(x.paymentDetails, 'accountName')
+            ? { account_name: x.paymentDetails.accountName } : {}),
+          ...(x.paymentDetails && Object.prototype.hasOwnProperty.call(x.paymentDetails, 'bank')
+            ? { bank: x.paymentDetails.bank } : {}),
+          ...(x.paymentDetails && Object.prototype.hasOwnProperty.call(x.paymentDetails, 'paymentProviderCode')
+            ? { payment_provider_code: x.paymentDetails.paymentProviderCode } : {}),
+          ...location,
+          ...(isKycTask
+            ? {
+              // KYC payment-detail uploads name this field `ta`, whereas the
+              // location hierarchy uses `traditional_authority`.
+              traditional_authority: location.traditional_authority || uploaded.traditional_authority || uploaded.ta || '',
+            }
+            : {}),
+          uuid: x.uuid,
+        };
+      }),
+    );
     const withIndividuals = {};
     pendingBeneficiaries.map((x) => withIndividuals[x.id] = x.individual?.id);
     setStoredIndividuals(withIndividuals);
@@ -147,7 +269,7 @@ function BeneficiaryUploadTaskDisplay({
   const headers = () => [
     task?.status === TASK_STATUS.ACCEPTED
       ? formatMessage(intl, 'socialProtection', 'selectForEvaluation') : formatMessage(intl, 'socialProtection', 'evaluated'),
-    ...keys] || [];
+    ...keys.map((key) => approvalTableHeader(intl, key))] || [];
 
   const changeCheckboxState = (pending) => {
     setSelectedRecords(selectedRecords.includes(pending.uuid)
@@ -178,7 +300,9 @@ function BeneficiaryUploadTaskDisplay({
       ),
     ];
 
-    keys.map((key) => items.push((pending) => (pending.hasOwnProperty(key) ? pending[key] : '-')));
+    keys.map((key) => items.push((pending) => (
+      pending.hasOwnProperty(key) ? formatCellValue(key, pending[key], intl) : '-'
+    )));
     return items;
   };
 
@@ -418,6 +542,7 @@ function UploadConfirmationPanel({ defaultAction, defaultDisabled }) {
           {formatMessage(intl, 'socialProtection', 'resolveAllRemainingTasks')}
           <Divider />
         </div>
+        <KycPrimaryRecipientChangePreview task={task} />
         <div className={classes.fabContainer}>
           <div className={classes.fab}>
             <Fab

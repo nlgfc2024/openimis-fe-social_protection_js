@@ -17,26 +17,6 @@ import {
   BenefitPlanBeneficiariesTabLabel,
 } from './components/BenefitPlanBeneficiariesTabPanel';
 import {
-  BenefitPlanBeneficiariesListTabPanel,
-  BenefitPlanBeneficiariesListTabLabel,
-} from './components/BenefitPlanBeneficiariesListTab';
-import {
-  BenefitPlanBeneficiariesActiveTabLabel,
-  BenefitPlanBeneficiariesActiveTabPanel,
-} from './components/BenefitPlanBeneficiariesActiveTab';
-import {
-  BenefitPlanBeneficiariesPotentialTabLabel,
-  BenefitPlanBeneficiariesPotentialTabPanel,
-} from './components/BenefitPlanBeneficiariesPotentialTab';
-import {
-  BenefitPlanBeneficiariesSuspendedTabLabel,
-  BenefitPlanBeneficiariesSuspendedTabPanel,
-} from './components/BenefitPlanBeneficiariesSuspendedTab';
-import {
-  BenefitPlanBeneficiariesGraduatedTabLabel,
-  BenefitPlanBeneficiariesGraduatedTabPanel,
-} from './components/BenefitPlanBeneficiariesGraduatedTab';
-import {
   BenefitPackageBenefitsTabLabel,
   BenefitPackageBenefitsTabPanel,
 } from './components/BenefitPackageBenefitsTab';
@@ -69,6 +49,7 @@ import { fetchBenefitPlanSchemaFields } from './actions';
 import BenefitPlanHistorySearcher from './components/BenefitPlanHistorySearcher';
 import { BenefitPlanChangelogTabLabel, BenefitPlanChangelogTabPanel } from './components/BenefitPlanChangelogTab';
 import { BenefitPlanTaskTabLabel, BenefitPlanTaskTabPanel } from './components/BenefitPlanTaskTab';
+import { BenefitPlanUsersTabLabel, BenefitPlanUsersTabPanel } from './components/BenefitPlanUsersTabPanel';
 import { BENEFIT_PLAN_LABEL, RIGHT_BENEFIT_PLAN_SEARCH } from './constants';
 import BeneficiaryPicker from './pickers/BeneficiaryPicker';
 
@@ -77,6 +58,7 @@ const ROUTE_BENEFIT_PLAN = 'benefitPlans/benefitPlan';
 const ROUTE_BENEFIT_PACKAGE = 'benefitPackage';
 
 const DEFAULT_CONFIG = {
+  enable_benefit_plan_access_control: false,
   translations: [{ key: 'en', messages: flatten(messages_en) }],
   reducers: [{ key: 'socialProtection', reducer }],
   'core.MainMenu': [{ name: 'BenefitPlanMainMenu', component: BenefitPlanMainMenu }],
@@ -110,25 +92,13 @@ const DEFAULT_CONFIG = {
     BenefitPlanBeneficiariesTabLabel,
     BenefitPlanChangelogTabLabel,
     BenefitPlanTaskTabLabel,
+    BenefitPlanUsersTabLabel,
   ],
   'benefitPlan.TabPanel.panel': [
     BenefitPlanBeneficiariesTabPanel,
     BenefitPlanChangelogTabPanel,
     BenefitPlanTaskTabPanel,
-  ],
-  'benefitPlan.BeneficiaryTabPanel.label': [
-    BenefitPlanBeneficiariesListTabLabel,
-    BenefitPlanBeneficiariesPotentialTabLabel,
-    BenefitPlanBeneficiariesActiveTabLabel,
-    BenefitPlanBeneficiariesGraduatedTabLabel,
-    BenefitPlanBeneficiariesSuspendedTabLabel,
-  ],
-  'benefitPlan.BeneficiaryTabPanel.panel': [
-    BenefitPlanBeneficiariesListTabPanel,
-    BenefitPlanBeneficiariesPotentialTabPanel,
-    BenefitPlanBeneficiariesActiveTabPanel,
-    BenefitPlanBeneficiariesGraduatedTabPanel,
-    BenefitPlanBeneficiariesSuspendedTabPanel,
+    BenefitPlanUsersTabPanel,
   ],
   'benefitPackage.TabPanel.label': [
     BenefitPackageMembersTabLabel,
