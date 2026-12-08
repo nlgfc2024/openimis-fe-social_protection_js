@@ -3,7 +3,7 @@ const path = require('node:path');
 const test = require('node:test');
 const loadEsModule = require('./load-es-module.cjs');
 
-const { areBenefitPlanFieldsValid } = loadEsModule(
+const { areBenefitPlanFieldsValid, isDisqualificationPercentageValid } = loadEsModule(
   path.join(__dirname, '../src/util/benefit-plan-validation.js'),
 );
 
@@ -42,4 +42,18 @@ test('new phases still require name and schema validation', () => {
   assert.equal(areBenefitPlanFieldsValid(null, edited, {
     name: true, beneficiaryDataSchema: true,
   }), true);
+});
+
+test('an unset disqualification percentage is valid', () => {
+  [undefined, null, '', '  '].forEach((value) => assert.equal(isDisqualificationPercentageValid(value), true));
+});
+
+test('a disqualification percentage above 0 and at most 100 is valid', () => {
+  [0.5, 1, 80, 90.5, 100, '90'].forEach((value) => assert.equal(isDisqualificationPercentageValid(value), true));
+});
+
+test('a disqualification percentage the backends refuse is invalid', () => {
+  [0, -5, 100.01, 150, NaN, Infinity, '0', 'abc', true, [], {}].forEach(
+    (value) => assert.equal(isDisqualificationPercentageValid(value), false, String(value)),
+  );
 });
