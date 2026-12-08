@@ -10,7 +10,6 @@ import {
   PublishedComponent,
   TextInput,
   SelectInput,
-  NumberInput,
   Autocomplete,
   formatMessage,
 } from '@openimis/fe-core';
@@ -30,6 +29,8 @@ import {
 import BenefitPlanTypePicker from '../pickers/BenefitPlanTypePicker';
 import BenefitPlanEligibilityCriteriaPanel from './BenefitPlanEligibilityCriteriaPanel';
 import { safeParseJsonObject } from '../util/advanced-criteria-utils';
+import { isDisqualificationPercentageValid } from '../util/benefit-plan-validation';
+import isTrainingDeployment from '../util/training-deployment';
 
 // Select options from a module config list of strings or {value, label}, keeping a saved value
 // that is no longer configured so it still shows
@@ -49,12 +50,8 @@ const configuredOptions = (configured, currentValue) => {
 
 // Training programmes (UPG, RMEP, UMEP) set the grant types they allow and, for a
 // non-continuous training (UMEP), the completion percentage below which participants are
-// disqualified. Both live in json_ext and are shown only on a training deployment, read
-// from the backend's project_type like the Training screens.
+// disqualified. Both live in json_ext and are shown only on a training deployment.
 const GRANT_TYPES = ['CASH', 'EQUIPMENT', 'SERVICE'];
-const isTrainingDeployment = (modulesManager) => modulesManager.getConf(
-  'project_social_protection', 'project_type', 'WORK',
-) === 'TRAINING';
 
 const styles = (theme) => ({
   tableTitle: theme.table.title,
@@ -117,6 +114,9 @@ class BenefitPlanHeadPanel extends FormPanel {
       && maxBeneficiaries !== undefined
       && maxBeneficiaries !== ''
       && (!Number.isInteger(maxBeneficiaries) || maxBeneficiaries < 0);
+    const invalidDisqualificationPercentage = !isDisqualificationPercentageValid(
+      jsonData.training_disqualification_percentage,
+    );
 
     return (
       <Grid container className={classes.item}>
@@ -260,17 +260,24 @@ class BenefitPlanHeadPanel extends FormPanel {
         )}
         {trainingSettings && (
         <Grid item xs={3} className={classes.item}>
-          <NumberInput
+          <TextInput
+            type="number"
+            inputProps={{ min: 0, max: 100, step: 'any' }}
             module="socialProtection"
             label="benefitPlan.trainingDisqualificationPercentage"
-            min={0}
-            max={100}
             readOnly={readOnly}
             value={jsonData.training_disqualification_percentage ?? ''}
             onChange={(v) => updateJsonExt(
               'training_disqualification_percentage',
               v === '' || v === null || v === undefined ? undefined : Number(v),
             )}
+            error={invalidDisqualificationPercentage
+              ? formatMessage(
+                intl,
+                'socialProtection',
+                'benefitPlan.trainingDisqualificationPercentage.invalid',
+              )
+              : null}
           />
         </Grid>
         )}

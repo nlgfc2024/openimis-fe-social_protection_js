@@ -41,6 +41,7 @@
   "socialProtection.benefitPlan.dataSource": "Data source",
   "socialProtection.benefitPlan.allowedGrantTypes": "Allowed grant types",
   "socialProtection.benefitPlan.trainingDisqualificationPercentage": "Disqualification percentage",
+  "socialProtection.benefitPlan.trainingDisqualificationPercentage.invalid": "Enter a number above 0 and at most 100, or leave it blank.",
   "socialProtection.benefitPlan.grantType.CASH": "Cash",
   "socialProtection.benefitPlan.grantType.EQUIPMENT": "Equipment",
   "socialProtection.benefitPlan.grantType.SERVICE": "Service",
