@@ -32,6 +32,9 @@ import BenefitPlanHeadPanel from '../components/BenefitPlanHeadPanel';
 import BenefitPlanTabPanel from '../components/BenefitPlanTabPanel';
 import { ACTION_TYPE } from '../reducer';
 import benefitPlanUpdateSuccessMessageKey from '../util/benefit-plan-messages';
+import { isDisqualificationPercentageValid } from '../util/benefit-plan-validation';
+import isTrainingDeployment from '../util/training-deployment';
+import { safeParseJsonObject } from '../util/advanced-criteria-utils';
 import { consumeConfirmedAction } from '../util/confirmation-actions';
 
 const styles = (theme) => ({
@@ -166,6 +169,11 @@ function BenefitPlanPage({
     return value === null || value === undefined || value === ''
       || (Number.isInteger(value) && value >= 0);
   };
+  // The field is only shown on a training deployment; elsewhere a stored value could not be corrected.
+  const isTrainingSettingsValid = () => !isTrainingDeployment(modulesManager)
+    || isDisqualificationPercentageValid(
+      safeParseJsonObject(editedBenefitPlan?.jsonExt).training_disqualification_percentage,
+    );
   const isValid = () => (
     (!editedBenefitPlan?.code
       || editedBenefitPlan.code === benefitPlan?.code
@@ -185,6 +193,7 @@ function BenefitPlanPage({
   const canSave = () => (
     !isMandatoryFieldsEmpty()
     && isMaxBeneficiariesValid()
+    && isTrainingSettingsValid()
     && isValid()
     && doesBenefitPlanChange()
   );
