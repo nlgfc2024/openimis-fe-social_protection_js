@@ -262,7 +262,7 @@ class BenefitPlanHeadPanel extends FormPanel {
         <Grid item xs={3} className={classes.item}>
           <TextInput
             type="number"
-            inputProps={{ min: 0, max: 100, step: 'any' }}
+            inputProps={{ min: 1, max: 100, step: 'any' }}
             module="socialProtection"
             label="benefitPlan.trainingDisqualificationPercentage"
             readOnly={readOnly}
