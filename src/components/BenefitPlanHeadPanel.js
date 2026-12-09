@@ -285,6 +285,7 @@ class BenefitPlanHeadPanel extends FormPanel {
           <TextAreaInput
             module="socialProtection"
             label="benefitPlan.description"
+            placeholder={formatMessage(intl, 'socialProtection', 'benefitPlan.description.hint')}
             inputProps={{ maxLength: DESCRIPTION_MAX_LENGTH }}
             value={benefitPlan?.description}
             onChange={(v) => this.updateAttribute('description', v)}

@@ -50,6 +50,7 @@
   "socialProtection.benefitPlan.jsonExt": "json_ext",
   "socialProtection.benefitPlan.schema": "Schema",
   "socialProtection.benefitPlan.description": "Description",
+  "socialProtection.benefitPlan.description.hint": "Briefly describe its purpose and activities.",
   "socialProtection.benefitPackage.Individual.pageTitle": "{firstName} {lastName}",
   "socialProtection.benefitPlan.isDeleted": "Show historical",
   "socialProtection.beneficiary.code": "Code",
