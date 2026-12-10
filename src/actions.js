@@ -160,6 +160,7 @@ export function fetchBeneficiariesGroup(modulesManager, variables) {
           edges {
             node {
               id
+              uuid
               jsonExt
               group {
                 uuid,
@@ -194,6 +195,7 @@ export function fetchBeneficiary(modulesManager, variables) {
           edges {
             node {
               id
+              uuid
               jsonExt
               individual {
                 uuid,
