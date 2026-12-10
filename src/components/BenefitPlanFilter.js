@@ -1,6 +1,6 @@
 import React from 'react';
 import { injectIntl } from 'react-intl';
-import { TextInput, PublishedComponent, formatMessage } from '@openimis/fe-core';
+import { SearchFilterOptions, TextInput, PublishedComponent, formatMessage } from '@openimis/fe-core';
 import { FormControlLabel, Grid, Checkbox } from '@material-ui/core';
 import { withTheme, withStyles } from '@material-ui/core/styles';
 import _debounce from 'lodash/debounce';
@@ -112,21 +112,6 @@ function BenefitPlanFilter({
           ])}
         />
       </Grid>
-      <Grid item xs={2} className={classes.item}>
-        <FormControlLabel
-          control={(
-            <Checkbox
-              color="primary"
-              checked={filterValue('isDeleted')}
-              onChange={(event) => onChangeCheckbox(
-                'isDeleted',
-                event.target.checked,
-              )}
-            />
-          )}
-          label={formatMessage(intl, 'socialProtection', 'benefitPlan.isDeleted')}
-        />
-      </Grid>
       {showStatuses && (
         <Grid item xs={2} className={classes.item}>
           <BeneficiaryStatusPicker
@@ -144,6 +129,21 @@ function BenefitPlanFilter({
           />
         </Grid>
       )}
+      <SearchFilterOptions>
+        <FormControlLabel
+          control={(
+            <Checkbox
+              color="primary"
+              checked={filterValue('isDeleted')}
+              onChange={(event) => onChangeCheckbox(
+                'isDeleted',
+                event.target.checked,
+              )}
+            />
+          )}
+          label={formatMessage(intl, 'socialProtection', 'benefitPlan.isDeleted')}
+        />
+      </SearchFilterOptions>
     </Grid>
   );
 }
