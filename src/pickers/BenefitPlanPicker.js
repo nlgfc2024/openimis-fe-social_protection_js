@@ -14,7 +14,7 @@ function BenefitPlanPicker(props) {
     nullLabel,
     withLabel = false,
     placeholder,
-    withPlaceholder = false,
+    withPlaceholder = true,
     readOnly,
     value,
     onChange,
@@ -27,6 +27,7 @@ function BenefitPlanPicker(props) {
   const [filters, setFilters] = useState({ isDeleted: false });
   const [currentString, setCurrentString] = useState('');
   const { formatMessage, formatMessageWithValues } = useTranslations('socialProtection', modulesManager);
+  const { formatMessage: formatCoreMessage } = useTranslations('core.Autocomplete', modulesManager);
 
   const { isLoading, data, error } = useGraphqlQuery(
     `
@@ -86,7 +87,7 @@ function BenefitPlanPicker(props) {
             {...inputProps}
             required={required}
             label={(withLabel && (label || nullLabel)) || formatMessage('BenefitPlanPicker.label')}
-            placeholder={(withPlaceholder && placeholder) || formatMessage('BenefitPlanPicker.placeholder')}
+            placeholder={!readOnly && withPlaceholder ? placeholder || formatCoreMessage('placeholder') : undefined}
           />
         </Tooltip>
       )}
