@@ -76,6 +76,7 @@ class BenefitPlanHeadPanel extends FormPanel {
       isBenefitPlanNameValidating,
       benefitPlanNameValidationError,
       savedBenefitPlanName,
+      isCreatingPhase,
       isBenefitPlanSchemaValid,
       isBenefitPlanSchemaValidating,
       benefitPlanSchemaValidationError,
@@ -141,7 +142,7 @@ class BenefitPlanHeadPanel extends FormPanel {
         <Grid item xs={3} className={classes.item}>
           <ValidatedTextInput
             module="socialProtection"
-            label="benefitPlan.name"
+            label={isCreatingPhase ? 'benefitPlan.createPhase.name' : 'benefitPlan.name'}
             required
             onChange={(v) => this.updateAttribute('name', v)}
             value={benefitPlan?.name ?? ''}
@@ -160,7 +161,7 @@ class BenefitPlanHeadPanel extends FormPanel {
           <PublishedComponent
             pubRef="core.DatePicker"
             module="socialProtection"
-            label="benefitPlan.dateValidFrom"
+            label={isCreatingPhase ? 'benefitPlan.createPhase.startDate' : 'benefitPlan.dateValidFrom'}
             required
             onChange={(v) => this.updateAttribute('dateValidFrom', v)}
             value={benefitPlan?.dateValidFrom ?? ''}
@@ -174,7 +175,7 @@ class BenefitPlanHeadPanel extends FormPanel {
           <PublishedComponent
             pubRef="core.DatePicker"
             module="socialProtection"
-            label="benefitPlan.dateValidTo"
+            label={isCreatingPhase ? 'benefitPlan.createPhase.endDate' : 'benefitPlan.dateValidTo'}
             required
             onChange={(v) => this.updateAttribute('dateValidTo', v)}
             value={benefitPlan?.dateValidTo ?? ''}
@@ -286,7 +287,7 @@ class BenefitPlanHeadPanel extends FormPanel {
         <Grid item xs={3} className={classes.item}>
           <TextAreaInput
             module="socialProtection"
-            label="benefitPlan.description"
+            label={isCreatingPhase ? 'benefitPlan.createPhase.description' : 'benefitPlan.description'}
             placeholder={formatMessage(intl, 'socialProtection', 'benefitPlan.description.hint')}
             inputProps={{ maxLength: DESCRIPTION_MAX_LENGTH }}
             value={benefitPlan?.description}
