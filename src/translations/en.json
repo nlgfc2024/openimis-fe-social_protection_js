@@ -1,4 +1,5 @@
 {
+  "socialProtection.beneficiaries.pageTitle": "Beneficiaries",
   "socialProtection.benefitPlan.update.submittedForApproval": "Your Program changes were submitted for approval. They are not active yet. Reopen the Program and check the Tasks tab. If the task is unassigned, an administrator must assign an approval group.",
   "socialProtection.BenefitPlan": "Program",
   "socialProtection.benefitPlan.delete.confirm.title": "Delete program {code} {name}",
