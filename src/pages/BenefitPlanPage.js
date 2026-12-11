@@ -77,6 +77,8 @@ function BenefitPlanPage({
   };
   const [reset, setReset] = useState(() => false);
   const prevSubmittingMutationRef = useRef();
+  const phaseCreateTitle = 'benefitPlan.createPhase.title';
+  const isCreatingPhase = !benefitPlanUuid && Boolean(intl.messages?.[`socialProtection.${phaseCreateTitle}`]);
   const canUpdateBenefitPlan = rights.includes(RIGHT_BENEFIT_PLAN_UPDATE);
   const canViewBenefitPlanCriteria = rights.includes(RIGHT_BENEFIT_PLAN_CRITERIA_SEARCH);
 
@@ -303,7 +305,9 @@ function BenefitPlanPage({
       <Form
         module="socialProtection"
         className={classes}
-        title="benefitPlan.pageTitle"
+        title={isCreatingPhase ? phaseCreateTitle : 'benefitPlan.pageTitle'}
+        isCreatingPhase={isCreatingPhase}
+        saveButtonAlignment={isCreatingPhase ? 'right' : undefined}
         titleParams={titleParams(benefitPlan)}
         openDirty
         benefitPlan={benefitPlan}
