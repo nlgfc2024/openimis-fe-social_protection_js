@@ -9,15 +9,12 @@ In development mode, you can use `npm link` and `npm start` to continuously scan
 
 ## Enrolment integration dependencies
 
-The Social Protection enrolment criteria and nested enrolment navigation require the dedicated
-Enrolment frontend integration from `nlgfc2024/openimis-fe-enrolment_js#1`. The frontend hub must
-register the published component `enrolment.AdvancedCriteriaRowValue`.
+The nested enrolment navigation requires the Enrolment frontend module (openimis-fe-enrolment_js).
 
-A saved Program's details end with its enrolment eligibility, for a status chosen there: the fixed
-and enrolment profile rules, read-only, from the Enrolment module's published component
-`enrolment.ProgrammeProfileSummary` (which reads the backend `enrolmentProgrammeProfile` query), and
-the Program's custom enrolment criteria for that status, which the Program form saves with the rest
-of the Program. The section needs the criteria view right; editing needs the criteria update right.
+The Program page has no eligibility criteria section. This does not change what saving a Program
+sends: criteria already saved on a Program (`jsonExt.advanced_criteria`) stay in its `jsonExt`, and
+the Enrolment module still applies them to every enrolment. The Program page cannot show or change
+them.
 
 Deploy this together with `nlgfc2024/openimis-fe-individual_js#22`, which removes the legacy
 Individual-owned enrolment routes and translations. This module intentionally does not fall back

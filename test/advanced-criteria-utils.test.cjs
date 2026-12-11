@@ -5,7 +5,6 @@ const loadEsModule = require('./load-es-module.cjs');
 
 const {
   normalizeAdvancedCriteria,
-  jsonExtWithPhaseCriteria,
   phaseCriteriaByStatus,
   statusesWithCriteria,
   safeParseJsonObject,
@@ -42,20 +41,6 @@ test('Phase criteria come from unsaved edits first, then as loaded', () => {
   const edited = { jsonExt: JSON.stringify({ data_source: 'pwp', advanced_criteria: { POTENTIAL: [female] } }) };
   assert.deepEqual(phaseCriteriaByStatus(edited, benefitPlan), { POTENTIAL: [female] });
   assert.deepEqual(phaseCriteriaByStatus({}, { jsonExt: JSON.stringify({ advanced_criteria: [fit] }) }), { POTENTIAL: [fit] });
-});
-
-test('writing a status keeps the others and the rest of jsonExt, and only rows with a field', () => {
-  const edited = { advancedCriteria: { ACTIVE: [fit] }, jsonExt: JSON.stringify({ data_source: 'pwp' }) };
-  const written = JSON.parse(jsonExtWithPhaseCriteria(edited, null, 'POTENTIAL', [female, { field: '' }]));
-  assert.deepEqual(written, { data_source: 'pwp', advanced_criteria: { ACTIVE: [fit], POTENTIAL: [female] } });
-  const cleared = JSON.parse(jsonExtWithPhaseCriteria({ ...edited, jsonExt: JSON.stringify(written) }, null, 'ACTIVE', []));
-  assert.deepEqual(cleared.advanced_criteria, { POTENTIAL: [female] });
-});
-
-test('nothing is written when the criteria do not change', () => {
-  const edited = { advancedCriteria: { ACTIVE: [fit] }, jsonExt: '{}' };
-  assert.equal(jsonExtWithPhaseCriteria(edited, null, 'ACTIVE', [fit]), null);
-  assert.equal(jsonExtWithPhaseCriteria(edited, null, 'POTENTIAL', [{ field: '' }]), null);
 });
 
 test('Meets Criteria is offered only for statuses with saved custom criteria', () => {

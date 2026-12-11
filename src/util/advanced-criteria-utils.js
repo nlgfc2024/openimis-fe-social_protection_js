@@ -42,18 +42,6 @@ export function phaseCriteriaByStatus(edited, benefitPlan) {
   );
 }
 
-// The edited jsonExt with one status's criteria replaced by the rows that name a
-// field; a status left with none is removed. Null when nothing would change.
-export function jsonExtWithPhaseCriteria(edited, benefitPlan, status, rows) {
-  const current = phaseCriteriaByStatus(edited, benefitPlan);
-  const criteria = { ...current };
-  const complete = rows.filter((row) => row?.field);
-  if (complete.length) criteria[status] = complete;
-  else delete criteria[status];
-  if (JSON.stringify(criteria) === JSON.stringify(current)) return null;
-  return JSON.stringify({ ...safeParseJsonObject(edited?.jsonExt), advanced_criteria: criteria });
-}
-
 // The statuses for which a Phase has saved custom criteria. The backend works
 // out Meets Criteria (isEligible) only for those, so it is offered only there.
 export function statusesWithCriteria(benefitPlan) {
