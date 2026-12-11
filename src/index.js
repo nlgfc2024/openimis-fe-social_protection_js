@@ -52,6 +52,7 @@ import { BenefitPlanTaskTabLabel, BenefitPlanTaskTabPanel } from './components/B
 import { BenefitPlanUsersTabLabel, BenefitPlanUsersTabPanel } from './components/BenefitPlanUsersTabPanel';
 import { BENEFIT_PLAN_LABEL, RIGHT_BENEFICIARY_SEARCH, RIGHT_BENEFIT_PLAN_SEARCH } from './constants';
 import BeneficiaryPicker from './pickers/BeneficiaryPicker';
+import { BenefitPackageTasksTabLabel, BenefitPackageTasksTabPanel } from './components/BenefitPackageTasksTab';
 
 const ROUTE_BENEFIT_PLANS = 'benefitPlans';
 const ROUTE_BENEFICIARIES = 'socialProtection/beneficiaries';
@@ -103,11 +104,13 @@ const DEFAULT_CONFIG = {
     BenefitPlanUsersTabPanel,
   ],
   'benefitPackage.TabPanel.label': [
+    BenefitPackageTasksTabLabel,
     BenefitPackageMembersTabLabel,
     BenefitPackageBenefitsTabLabel,
     BenefitPackageGrievancesTabLabel,
   ],
   'benefitPackage.TabPanel.panel': [
+    BenefitPackageTasksTabPanel,
     BenefitPackageMembersTabPanel,
     BenefitPackageBenefitsTabPanel,
     BenefitPackageGrievancesTabPanel,
