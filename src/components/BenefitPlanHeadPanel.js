@@ -81,6 +81,7 @@ class BenefitPlanHeadPanel extends FormPanel {
       benefitPlanSchemaValidationError,
       readOnly,
       rights,
+      username,
       modulesManager,
       onEditedChanged,
     } = this.props;
@@ -106,9 +107,10 @@ class BenefitPlanHeadPanel extends FormPanel {
       'jsonExt',
       JSON.stringify({ ...safeParseJsonObject(benefitPlan?.jsonExt), [key]: value }),
     );
-    const canEditSchema = benefitPlan?.id
-      ? rights.includes(RIGHT_SCHEMA_UPDATE)
-      : rights.includes(RIGHT_SCHEMA_CREATE);
+    const schemaHiddenFor = modulesManager.getConf('fe-social_protection', 'forms.schemaHiddenFor', []);
+    const hideSchema = schemaHiddenFor.some((name) => name.toLowerCase() === username?.toLowerCase());
+    const schemaPermission = benefitPlan?.id ? RIGHT_SCHEMA_UPDATE : RIGHT_SCHEMA_CREATE;
+    const canEditSchema = rights.includes(schemaPermission) && !hideSchema;
     const maxBeneficiaries = benefitPlan?.maxBeneficiaries;
     const invalidMaxBeneficiaries = maxBeneficiaries !== null
       && maxBeneficiaries !== undefined
@@ -328,6 +330,7 @@ class BenefitPlanHeadPanel extends FormPanel {
 }
 
 const mapStateToProps = (store) => ({
+  username: store.core?.user?.username,
   isBenefitPlanNameValid: store.socialProtection.validationFields?.benefitPlanName?.isValid,
   isBenefitPlanNameValidating: store.socialProtection.validationFields?.benefitPlanName?.isValidating,
   benefitPlanNameValidationError: store.socialProtection.validationFields?.benefitPlanName?.validationError,

@@ -9,6 +9,7 @@ import DialogTitle from '@material-ui/core/DialogTitle';
 import {
   formatMessage,
   TextInput,
+  useModulesManager,
 } from '@openimis/fe-core';
 import { withTheme, withStyles } from '@material-ui/core/styles';
 import { connect } from 'react-redux';
@@ -23,8 +24,14 @@ function BenefitPlanSchemaDialog({
   intl,
   classes,
   benefitPlan,
+  username,
 }) {
   const [isOpen, setIsOpen] = useState(false);
+  const modulesManager = useModulesManager();
+  const schemaHiddenFor = modulesManager.getConf('fe-social_protection', 'forms.schemaHiddenFor', []);
+  const hideSchema = schemaHiddenFor.some((name) => name.toLowerCase() === username?.toLowerCase());
+
+  if (hideSchema) return null;
 
   const handleOpen = () => {
     setIsOpen(true);
@@ -118,6 +125,7 @@ function BenefitPlanSchemaDialog({
 }
 
 const mapStateToProps = (state) => ({
+  username: state.core?.user?.username,
   rights: !!state.core && !!state.core.user && !!state.core.user.i_user ? state.core.user.i_user.rights : [],
 });
 
