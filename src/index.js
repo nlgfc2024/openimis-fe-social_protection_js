@@ -3,12 +3,13 @@
 /* eslint-disable import/prefer-default-export */
 import flatten from 'flat';
 import React from 'react';
-import { Tune } from '@material-ui/icons';
+import { Group, Tune } from '@material-ui/icons';
 import { FormattedMessage } from '@openimis/fe-core';
 import messages_en from './translations/en.json';
 import reducer from './reducer';
 import BenefitPlanMainMenu from './menus/BenefitPlanMainMenu';
 import BenefitPlansPage from './pages/BenefitPlansPage';
+import BeneficiariesPage from './pages/BeneficiariesPage';
 import BenefitPlanPage from './pages/BenefitPlanPage';
 import BenefitPackagePage from './pages/BenefitPackagePage';
 import BeneficiaryStatusPicker from './pickers/BeneficiaryStatusPicker';
@@ -49,10 +50,11 @@ import BenefitPlanHistorySearcher from './components/BenefitPlanHistorySearcher'
 import { BenefitPlanChangelogTabLabel, BenefitPlanChangelogTabPanel } from './components/BenefitPlanChangelogTab';
 import { BenefitPlanTaskTabLabel, BenefitPlanTaskTabPanel } from './components/BenefitPlanTaskTab';
 import { BenefitPlanUsersTabLabel, BenefitPlanUsersTabPanel } from './components/BenefitPlanUsersTabPanel';
-import { BENEFIT_PLAN_LABEL, RIGHT_BENEFIT_PLAN_SEARCH } from './constants';
+import { BENEFIT_PLAN_LABEL, RIGHT_BENEFICIARY_SEARCH, RIGHT_BENEFIT_PLAN_SEARCH } from './constants';
 import BeneficiaryPicker from './pickers/BeneficiaryPicker';
 
 const ROUTE_BENEFIT_PLANS = 'benefitPlans';
+const ROUTE_BENEFICIARIES = 'socialProtection/beneficiaries';
 const ROUTE_BENEFIT_PLAN = 'benefitPlans/benefitPlan';
 const ROUTE_BENEFIT_PACKAGE = 'benefitPackage';
 
@@ -63,6 +65,7 @@ const DEFAULT_CONFIG = {
   'core.MainMenu': [{ name: 'BenefitPlanMainMenu', component: BenefitPlanMainMenu }],
   'core.Router': [
     { path: ROUTE_BENEFIT_PLANS, component: BenefitPlansPage },
+    { path: ROUTE_BENEFICIARIES, component: BeneficiariesPage, requiredRights: [RIGHT_BENEFICIARY_SEARCH] },
     { path: `${ROUTE_BENEFIT_PLAN}/:benefit_plan_uuid?`, component: BenefitPlanPage },
     {
       path: `${ROUTE_BENEFIT_PLAN}/:benefit_plan_uuid?/${ROUTE_BENEFIT_PACKAGE}/individual/:beneficiary_uuid?`,
@@ -143,6 +146,13 @@ const DEFAULT_CONFIG = {
       route: '/benefitPlans',
       filter: (rights) => rights.includes(RIGHT_BENEFIT_PLAN_SEARCH),
       id: 'socialProtection.benefitPlans',
+    },
+    {
+      id: 'socialProtection.beneficiaries',
+      text: <FormattedMessage module="socialProtection" id="beneficiaries.pageTitle" />,
+      icon: <Group />,
+      route: `/${ROUTE_BENEFICIARIES}`,
+      filter: (rights) => rights.includes(RIGHT_BENEFIT_PLAN_SEARCH) && rights.includes(RIGHT_BENEFICIARY_SEARCH),
     },
   ],
 };
