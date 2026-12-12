@@ -75,6 +75,13 @@ None
 ## Configuration Options
 * `maxWorkingDays`: Maximum number of working days allowed for a project. This limits both the input validation on the project form and the number of day columns rendered in the beneficiaries table. Default: `1000`
 
+### Create Benefit Plan Save alignment
+
+Set `"forms.createSaveButtonAlignment": "right"` in the frontend
+`fe-social_protection` Module Configuration to right-align Save on the
+creation form. The default is `"left"`. The edit form keeps its existing
+alignment.
+
 ### Benefit Plan user assignment access
 
 An assignment-manager role needs all of the following rights for the complete
