@@ -307,7 +307,9 @@ function BenefitPlanPage({
         className={classes}
         title={isCreatingPhase ? phaseCreateTitle : 'benefitPlan.pageTitle'}
         isCreatingPhase={isCreatingPhase}
-        saveButtonAlignment={isCreatingPhase ? 'right' : undefined}
+        saveButtonAlignment={!benefitPlanUuid
+          ? modulesManager.getConf('fe-social_protection', 'forms.createSaveButtonAlignment', 'left')
+          : undefined}
         titleParams={titleParams(benefitPlan)}
         openDirty
         benefitPlan={benefitPlan}
