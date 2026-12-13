@@ -26,26 +26,30 @@ require.extensions['.js'] = function compile(module, filename) {
   module._compile(output.code, filename);
 };
 const { BenefitPackageTasksTabLabel: Label, BenefitPackageTasksTabPanel: Panel } = require('../src/components/BenefitPackageTasksTab');
-const { BENEFIT_PACKAGE_TASKS_TAB_VALUE: value } = require('../src/constants');
+const {
+  BENEFIT_PACKAGE_TASKS_TAB_VALUE: value, BENEFIT_PLAN_TASKS_SEARCH, BENEFIT_PLAN_TASKS_SEARCH_ALL,
+} = require('../src/constants');
+Module._load = originalLoad;
+require.extensions['.js'] = originalJS;
 const id = '12345678-1234-1234-1234-123456789abc';
 const relay = Buffer.from(`BeneficiaryGQLType:${id}`).toString('base64');
 
 test('Tasks tab is permission-gated and does not fetch while inactive or before the record loads', () => {
   assert.equal(Label({ rights: [] }), null);
   assert.equal(Panel({ value, rights: [] }), null);
-  assert.equal(Panel({ value, rights: [191001] }), null);
-  assert.equal(Panel({ value: 'another tab', rights: [191001], beneficiary: { id: relay } }), null);
-  assert.equal(Label({ rights: [191001], tabStyle: () => '', isSelected: () => false }).props.label, 'Tasks');
+  assert.equal(Panel({ value, rights: [BENEFIT_PLAN_TASKS_SEARCH] }), null);
+  assert.equal(Panel({ value: 'another tab', rights: [BENEFIT_PLAN_TASKS_SEARCH], beneficiary: { id: relay } }), null);
+  assert.equal(Label({ rights: [BENEFIT_PLAN_TASKS_SEARCH], tabStyle: () => '', isSelected: () => false }).props.label, 'Tasks');
 });
 
 test('individual and household enrolments use distinct record kinds and exact UUIDs', () => {
   for (const [prop, kind] of [['beneficiary', 'BENEFICIARY'], ['groupBeneficiaries', 'GROUP_BENEFICIARY']]) {
-    const panel = Panel({ value, rights: [191001], [prop]: { id: relay } });
+    const panel = Panel({ value, rights: [BENEFIT_PLAN_TASKS_SEARCH], [prop]: { id: relay } });
     const searcher = panel.props.children;
     assert.equal(searcher.props.relatedRecordKind, kind);
     assert.equal(searcher.props.relatedRecordId, id);
     assert.equal(searcher.props.pubRef, 'tasksManagement.taskSearcher');
   }
-  const panel = Panel({ value, rights: [191005], beneficiary: { id } });
+  const panel = Panel({ value, rights: [BENEFIT_PLAN_TASKS_SEARCH_ALL], beneficiary: { id } });
   assert.equal(panel.props.children.props.relatedRecordId, id);
 });

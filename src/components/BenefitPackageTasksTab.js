@@ -1,9 +1,12 @@
 import React from 'react';
 import { Tab } from '@material-ui/core';
 import { decodeId, formatMessage, PublishedComponent } from '@openimis/fe-core';
-import { BENEFIT_PACKAGE_TASKS_TAB_VALUE } from '../constants';
+import {
+  BENEFIT_PACKAGE_TASKS_TAB_VALUE, BENEFIT_PLAN_TASKS_SEARCH, BENEFIT_PLAN_TASKS_SEARCH_ALL,
+} from '../constants';
 
-const canViewTasks = (rights = []) => rights.includes(191001) || rights.includes(191005);
+const canViewTasks = (rights = []) => rights.includes(BENEFIT_PLAN_TASKS_SEARCH)
+  || rights.includes(BENEFIT_PLAN_TASKS_SEARCH_ALL);
 
 export function BenefitPackageTasksTabLabel({ intl, onChange, tabStyle, isSelected, rights }) {
   if (!canViewTasks(rights)) return null;
