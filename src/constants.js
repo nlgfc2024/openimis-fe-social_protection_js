@@ -32,6 +32,7 @@ export const RIGHT_BENEFIT_PLAN_CRITERIA_SEARCH = 171005;
 export const RIGHT_BENEFIT_PLAN_CRITERIA_UPDATE = 171006;
 
 export const BENEFIT_PLAN_TASKS_SEARCH = 191001;
+export const BENEFIT_PLAN_TASKS_SEARCH_ALL = 191005;
 export const BENEFIT_PLAN_TASKS_CREATE = 191002;
 export const BENEFIT_PLAN_TASKS_UPDATE = 191003;
 export const BENEFIT_PLAN_TASKS_DELETE = 191004;
@@ -131,3 +132,5 @@ export const PYTHON_DEFAULT_IMPORT_WORKFLOW = 'Python Beneficiaries Upload';
 export const BENEFICIARIES_QUANTITY_LIMIT = 100;
 export const INDIVIDUAL_LABEL = 'Individual';
 export const INDIVIDUAL_MODULE_NAME = 'individual';
+
+export const BENEFIT_PACKAGE_TASKS_TAB_VALUE = 'benefitPackageTasksTab';

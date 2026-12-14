@@ -237,5 +237,6 @@
     "true": "Yes",
     "false": "No",
     "any": "Any"
-  }
+  },
+  "socialProtection.benefitPackage.tasks.label": "Tasks"
 }
