@@ -12,7 +12,7 @@ import People from '@material-ui/icons/People';
 import Person from '@material-ui/icons/Person';
 import Tune from '@material-ui/icons/Tune';
 import { alpha, makeStyles } from '@material-ui/core/styles';
-import { useHistory, useSidebar } from '@openimis/fe-core';
+import { menuEntryMatchesLocationPath, useHistory, useSidebar } from '@openimis/fe-core';
 import { resolveMenuEntries } from './menu-entries';
 
 const useStyles = makeStyles((theme) => ({
@@ -51,13 +51,8 @@ const useStyles = makeStyles((theme) => ({
   railPaper: { marginLeft: theme.spacing(0.5) },
 }));
 
-// Same rule as fe-core's menu: the page route, or anything under it
-const isCurrentRoute = (entry) => {
-  const { pathname } = window.location;
-  const route = `${process.env.PUBLIC_URL || ''}${entry.route}`;
-  return !!entry.route && (pathname === route || pathname.startsWith(`${route}/`));
-};
-const containsCurrentRoute = (entry) => isCurrentRoute(entry) || (entry.children || []).some(isCurrentRoute);
+const containsCurrentRoute = (entry) => menuEntryMatchesLocationPath(entry)
+  || (entry.children || []).some(menuEntryMatchesLocationPath);
 
 const MENU_ICONS = {
   AssignmentInd, People, Person, Tune,
