@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
-  Accordion, AccordionDetails, AccordionSummary, Button, ClickAwayListener,
+  Accordion, AccordionDetails, AccordionSummary, Button, ButtonBase, ClickAwayListener,
   Collapse, Divider, List, ListItem, ListItemIcon, ListItemText,
-  MenuItem, MenuList, Paper, Popper, Typography,
+  MenuItem, MenuList, Paper, Popper, Tooltip, Typography,
 } from '@material-ui/core';
 import AssignmentInd from '@material-ui/icons/AssignmentInd';
 import ChevronRight from '@material-ui/icons/ChevronRight';
@@ -11,8 +11,8 @@ import ExpandMore from '@material-ui/icons/ExpandMore';
 import People from '@material-ui/icons/People';
 import Person from '@material-ui/icons/Person';
 import Tune from '@material-ui/icons/Tune';
-import { makeStyles } from '@material-ui/core/styles';
-import { useHistory } from '@openimis/fe-core';
+import { alpha, makeStyles } from '@material-ui/core/styles';
+import { useHistory, useSidebar } from '@openimis/fe-core';
 import { resolveMenuEntries } from './menu-entries';
 
 const useStyles = makeStyles((theme) => ({
@@ -33,7 +33,31 @@ const useStyles = makeStyles((theme) => ({
     backgroundColor: theme.palette.primary.main,
     color: theme.palette.secondary.main,
   },
+  railItem: {
+    width: '100%',
+    height: 56,
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.secondary.main,
+    borderBottom: `1px solid ${alpha(theme.palette.secondary.main, 0.12)}`,
+    '&:hover, &.Mui-focusVisible': { backgroundColor: alpha(theme.palette.primary.main, 0.85) },
+  },
+  railItemActive: { boxShadow: `inset 4px 0 0 ${theme.palette.secondary.main}` },
+  railHeading: {
+    padding: theme.spacing(1.5, 2),
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.secondary.main,
+    fontWeight: 600,
+  },
+  railPaper: { marginLeft: theme.spacing(0.5) },
 }));
+
+// Same rule as fe-core's menu: the page route, or anything under it
+const isCurrentRoute = (entry) => {
+  const { pathname } = window.location;
+  const route = `${process.env.PUBLIC_URL || ''}${entry.route}`;
+  return !!entry.route && (pathname === route || pathname.startsWith(`${route}/`));
+};
+const containsCurrentRoute = (entry) => isCurrentRoute(entry) || (entry.children || []).some(isCurrentRoute);
 
 const MENU_ICONS = {
   AssignmentInd, People, Person, Tune,
@@ -45,6 +69,8 @@ export default function SocialProtectionMenu({
 }) {
   const classes = useStyles();
   const history = useHistory();
+  const { collapsed } = useSidebar();
+  const isRail = menuVariant !== 'AppBar' && collapsed;
   const headingRef = useRef(null);
   const childListRef = useRef(null);
   const closeTimer = useRef(null);
@@ -101,7 +127,7 @@ export default function SocialProtectionMenu({
     </MenuItem>
   );
 
-  if (menuVariant !== 'AppBar') {
+  if (menuVariant !== 'AppBar' && !isRail) {
     return (
       <Accordion expanded={drawerOpen} onChange={(_, value) => setDrawerOpen(value)}>
         <AccordionSummary expandIcon={<ExpandMore />} className={classes.drawerHeading}>
@@ -135,17 +161,41 @@ export default function SocialProtectionMenu({
 
   return (
     <>
-      <Button
-        ref={headingRef}
-        className={classes.heading}
-        aria-haspopup="menu"
-        aria-expanded={open}
-        onClick={() => { if (open) close(); else setOpen(true); }}
+      {isRail ? (
+        // Collapsed sidebar: icon only, entries open beside the rail
+        <Tooltip title={header} placement="right" disableHoverListener={open} disableFocusListener={open}>
+          <ButtonBase
+            ref={headingRef}
+            className={[classes.railItem, visibleEntries.some(containsCurrentRoute) && classes.railItemActive]
+              .filter(Boolean)
+              .join(' ')}
+            aria-label={typeof header === 'string' ? header : undefined}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            onClick={() => { if (open) close(); else setOpen(true); }}
+          >
+            {icon || <AssignmentInd />}
+          </ButtonBase>
+        </Tooltip>
+      ) : (
+        <Button
+          ref={headingRef}
+          className={classes.heading}
+          aria-haspopup="menu"
+          aria-expanded={open}
+          onClick={() => { if (open) close(); else setOpen(true); }}
+        >
+          {header}
+          <ExpandMore />
+        </Button>
+      )}
+      <Popper
+        open={open}
+        anchorEl={headingRef.current}
+        placement={isRail ? 'right-start' : 'bottom-start'}
+        className={classes.popper}
+        modifiers={isRail ? { preventOverflow: { boundariesElement: 'viewport' } } : undefined}
       >
-        {header}
-        <ExpandMore />
-      </Button>
-      <Popper open={open} anchorEl={headingRef.current} placement="bottom-start" className={classes.popper}>
         <ClickAwayListener onClickAway={close}>
           <div
             role="presentation"
@@ -160,7 +210,8 @@ export default function SocialProtectionMenu({
               if (event.key === 'Tab') close();
             }}
           >
-            <Paper className={classes.paper}>
+            <Paper className={isRail ? `${classes.paper} ${classes.railPaper}` : classes.paper}>
+              {isRail && <Typography variant="subtitle2" className={classes.railHeading}>{header}</Typography>}
               <MenuList aria-label={header} autoFocusItem={open}>
                 {visibleEntries.flatMap((entry) => (entry.children ? (
                   <MenuItem
